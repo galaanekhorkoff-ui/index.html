@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'Eau — Révision Géographie</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Playfair Display', serif; background: #0f0f14; color: #e8e2d4; min-height: 100vh; }
+
+  header { border-bottom: 1px solid #1e1e2e; padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .title { font-size: 22px; font-weight: 700; color: #c8a96a; }
+  .subtitle { font-size: 12px; color: #5a5a7a; font-family: 'Source Code Pro', monospace; margin-top: 3px; }
+  .mode-btns { display: flex; gap: 8px; }
+  .mode-btn { background: transparent; border: 2px solid #2a2a3a; color: #6a6a7a; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 13px; font-family: 'Source Code Pro', monospace; transition: all 0.2s; }
+  .mode-btn.active { border-color: #c8a96a; color: #c8a96a; background: rgba(200,169,106,0.08); }
+
+  .cats { padding: 12px 32px; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #1a1a2a; }
+  .cats::-webkit-scrollbar { height: 3px; } .cats::-webkit-scrollbar-thumb { background: #3a3a4a; }
+  .cat-btn { background: transparent; border: 1px solid #3a3a4a; color: #8a8a9a; padding: 5px 13px; border-radius: 20px; cursor: pointer; font-size: 12px; white-space: nowrap; transition: all 0.2s; font-family: 'Source Code Pro', monospace; }
+  .cat-btn:hover { border-color: #c8a96a; color: #c8a96a; }
+  .cat-btn.active { background: #c8a96a; border-color: #c8a96a; color: #0f0f14; font-weight: 600; }
+
+  .progress-bar { height: 3px; background: #1a1a2a; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #c8a96a, #e8c98a); transition: width 0.4s; width: 0%; }
+
+  main { display: flex; flex-direction: column; align-items: center; padding: 40px 24px; min-height: calc(100vh - 130px); }
+
+  .counter { font-family: 'Source Code Pro', monospace; font-size: 13px; color: #4a4a6a; margin-bottom: 24px; text-align: center; }
+  .counter .ok { color: #50c878; } .counter .err { color: #dc5050; }
+
+  /* FLASHCARD */
+  .card-wrap { width: 100%; max-width: 640px; perspective: 1000px; cursor: pointer; }
+  .card-inner { position: relative; width: 100%; min-height: 220px; transition: transform 0.5s; transform-style: preserve-3d; }
+  .card-wrap.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px; text-align: center; }
+  .card-front { background: #16161f; border: 1px solid #2a2a3a; }
+  .card-back { background: #1a1a14; border: 1px solid #3a3628; transform: rotateY(180deg); }
+  .card-cat { font-size: 11px; color: #c8a96a; font-family: 'Source Code Pro', monospace; margin-bottom: 14px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .card-q { font-size: 19px; line-height: 1.65; color: #e8e2d4; }
+  .card-hint { margin-top: 22px; font-size: 12px; color: #3a3a5a; font-family: 'Source Code Pro', monospace; }
+  .card-a { font-size: 22px; font-weight: 700; color: #c8a96a; line-height: 1.5; }
+
+  .action-btns { display: flex; gap: 16px; margin-top: 24px; }
+  .btn-know { background: rgba(80,200,120,0.12); border: 1.5px solid #50c878; color: #50c878; padding: 12px 28px; border-radius: 8px; cursor: pointer; font-size: 15px; font-family: 'Playfair Display', serif; transition: all 0.2s; }
+  .btn-know:hover { background: rgba(80,200,120,0.25); }
+  .btn-dontknow { background: rgba(220,80,80,0.12); border: 1.5px solid #dc5050; color: #dc5050; padding: 12px 28px; border-radius: 8px; cursor: pointer; font-size: 15px; font-family: 'Playfair Display', serif; transition: all 0.2s; }
+  .btn-dontknow:hover { background: rgba(220,80,80,0.25); }
+
+  /* TEST MODE */
+  .test-wrap { width: 100%; max-width: 580px; display: flex; flex-direction: column; gap: 20px; }
+  .test-card { background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; padding: 30px; text-align: center; }
+  .answer-input { background: #1a1a25; border: 1.5px solid #3a3a4a; color: #e8e2d4; padding: 12px 16px; border-radius: 8px; font-size: 15px; font-family: 'Playfair Display', serif; width: 100%; outline: none; transition: border-color 0.2s; resize: none; }
+  .answer-input:focus { border-color: #c8a96a; }
+  .answer-input.correct { border-color: #50c878; background: rgba(80,200,120,0.06); }
+  .answer-input.wrong { border-color: #dc5050; background: rgba(220,80,80,0.06); }
+  .check-btn { background: #c8a96a; border: none; color: #0f0f14; padding: 12px 28px; border-radius: 8px; cursor: pointer; font-size: 15px; font-family: 'Playfair Display', serif; font-weight: 700; transition: opacity 0.2s; width: 100%; }
+  .check-btn:hover { opacity: 0.85; }
+  .check-btn:disabled { opacity: 0.4; cursor: default; }
+  .result-box { padding: 14px 18px; border-radius: 10px; }
+  .result-box.ok { background: rgba(80,200,120,0.08); border: 1px solid #50c878; }
+  .result-box.ko { background: rgba(220,80,80,0.08); border: 1px solid #dc5050; }
+  .result-label { font-size: 12px; font-family: 'Source Code Pro', monospace; margin-bottom: 6px; }
+  .result-label.ok { color: #50c878; } .result-label.ko { color: #dc5050; }
+  .result-answer { color: #c8a96a; font-size: 16px; line-height: 1.5; }
+  .twin-btns { display: flex; gap: 10px; }
+  .twin-btns button { flex: 1; }
+
+  /* RESULTS */
+  .results { text-align: center; max-width: 520px; width: 100%; }
+  .results-title { font-size: 36px; font-weight: 700; color: #c8a96a; margin-bottom: 8px; }
+  .results-sub { color: #6a6a8a; font-size: 14px; font-family: 'Source Code Pro', monospace; margin-bottom: 32px; }
+  .score-cards { display: flex; gap: 20px; justify-content: center; margin-bottom: 36px; }
+  .score-card { border-radius: 12px; padding: 20px 32px; flex: 1; text-align: center; }
+  .score-card.ok { background: rgba(80,200,120,0.08); border: 1px solid #50c878; }
+  .score-card.ko { background: rgba(220,80,80,0.08); border: 1px solid #dc5050; }
+  .score-num { font-size: 40px; font-weight: 700; }
+  .score-num.ok { color: #50c878; } .score-num.ko { color: #dc5050; }
+  .score-label { font-size: 13px; margin-top: 4px; }
+  .score-label.ok { color: #50c878; } .score-label.ko { color: #dc5050; }
+  .result-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .restart-btn { background: transparent; border: 1.5px solid #c8a96a; color: #c8a96a; padding: 12px 28px; border-radius: 8px; cursor: pointer; font-size: 15px; font-family: 'Playfair Display', serif; transition: all 0.2s; }
+  .restart-btn:hover { background: rgba(200,169,106,0.1); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title">L'EAU — Révision</div>
+    <div class="subtitle" id="deck-info">… cartes</div>
+  </div>
+  <div class="mode-btns">
+    <button class="mode-btn active" id="btn-flash" onclick="setMode('flash')">⬛ Flashcards</button>
+    <button class="mode-btn" id="btn-test" onclick="setMode('test')">✏️ Test écrit</button>
+  </div>
+</header>
+
+<div class="cats" id="cats"></div>
+<div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+<main>
+  <!-- FLASHCARD -->
+  <div id="view-flash" style="width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;">
+    <div class="counter" id="counter-flash"></div>
+    <div class="card-wrap" id="card-wrap" onclick="flipCard()">
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <div class="card-cat" id="f-cat"></div>
+          <div class="card-q" id="f-q"></div>
+          <div class="card-hint">cliquer pour révéler</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-cat">Réponse</div>
+          <div class="card-a" id="f-a"></div>
+        </div>
+      </div>
+    </div>
+    <div class="action-btns hidden" id="flash-btns">
+      <button class="btn-dontknow" onclick="nextCard(false)">✗ À revoir</button>
+      <button class="btn-know" onclick="nextCard(true)">✓ Je sais</button>
+    </div>
+  </div>
+
+  <!-- TEST -->
+  <div id="view-test" class="test-wrap hidden">
+    <div class="counter" id="counter-test"></div>
+    <div class="test-card">
+      <div class="card-cat" id="t-cat"></div>
+      <div class="card-q" id="t-q"></div>
+    </div>
+    <textarea class="answer-input" id="t-input" rows="2" placeholder="Tape ta réponse..." oninput="onInput()" onkeydown="onKey(event)"></textarea>
+    <button class="check-btn" id="t-check" onclick="checkAnswer()" disabled>Vérifier</button>
+    <div id="t-result" class="hidden">
+      <div class="result-box" id="t-result-box">
+        <div class="result-label" id="t-result-label"></div>
+        <div class="result-answer" id="t-result-answer"></div>
+      </div>
+      <div class="twin-btns" style="margin-top:10px;">
+        <button class="btn-dontknow" onclick="nextCard(false)">À revoir</button>
+        <button class="btn-know" onclick="nextCard(true)">✓ Compris</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="view-results" class="results hidden">
+    <div class="results-title">Terminé !</div>
+    <div class="results-sub" id="res-sub"></div>
+    <div class="score-cards">
+      <div class="score-card ok"><div class="score-num ok" id="res-known">0</div><div class="score-label ok">Connues ✓</div></div>
+      <div class="score-card ko"><div class="score-num ko" id="res-unknown">0</div><div class="score-label ko">À revoir ✗</div></div>
+    </div>
+    <div class="result-btns">
+      <button class="restart-btn" onclick="restart(false)">Recommencer tout</button>
+      <button class="check-btn" id="btn-errors" onclick="restart(true)" style="display:none;">Revoir les erreurs</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const ALL_CARDS = [
+  // RÉPARTITION DE L'EAU
+  {q:"Quelle est la proportion d'eau salée sur Terre ?",a:"97,5 %",cat:"Chiffres eau mondiale"},
+  {q:"Quelle est la proportion d'eau douce sur Terre ?",a:"2,5 %",cat:"Chiffres eau mondiale"},
+  {q:"Quelle proportion de l'eau douce est contenue dans les glaciers et inlandsis ?",a:"68,9 %",cat:"Chiffres eau mondiale"},
+  {q:"Quelle proportion de l'eau douce est dans les eaux souterraines ?",a:"30,8 %",cat:"Chiffres eau mondiale"},
+  {q:"Quelle proportion de l'eau douce est dans les lacs et réservoirs ?",a:"0,3 %",cat:"Chiffres eau mondiale"},
+  {q:"Quelle est la part d'eau douce mobilisable dans le stock mondial total ?",a:"0,7 %",cat:"Chiffres eau mondiale"},
+  {q:"Quelle est la part d'eau douce qui se renouvelle (sur les 0,7% mobilisables) ?",a:"0,02 %",cat:"Chiffres eau mondiale"},
+  {q:"Théoriquement, combien d'eau douce disponible par habitant et par an ?",a:"5 000 m³/hab/an",cat:"Chiffres eau mondiale"},
+  // FALKENMARK
+  {q:"En dessous de quel seuil parle-t-on de stress hydrique ? (Falkenmark)",a:"1 700 m³/hab/an",cat:"Seuils & concepts"},
+  {q:"En dessous de quel seuil parle-t-on de pénurie ? (Falkenmark)",a:"1 000 m³/hab/an",cat:"Seuils & concepts"},
+  {q:"Qui a établi les seuils de stress hydrique et de pénurie ?",a:"Malin Falkenmark, hydrologue",cat:"Auteurs & chercheurs"},
+  {q:"Qui a théorisé la distinction eau bleue / eau verte (1995) ?",a:"Malin Falkenmark",cat:"Auteurs & chercheurs"},
+  {q:"Qu'est-ce que l'eau bleue ? (Falkenmark)",a:"Eau en transit rapide dans les cours d'eau, lacs et nappes phréatiques (40% des précipitations)",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que l'eau verte ? (Falkenmark)",a:"Eau stockée dans les sols et la biomasse (végétation, arbres, herbe)",cat:"Seuils & concepts"},
+  // LE GANGE
+  {q:"Quelle est la longueur du Gange ?",a:"3 000 km",cat:"Géographie — Le Gange"},
+  {q:"Quelle est la superficie du bassin versant du Gange ?",a:"900 000 km²",cat:"Géographie — Le Gange"},
+  {q:"Quelle est la densité de population maximale dans la plaine gangétique ?",a:"Plus de 1 000 hab/km²",cat:"Géographie — Le Gange"},
+  {q:"Quelle est la ville la plus sacrée de l'Inde, sur le Gange ?",a:"Varanasi (Bénarès)",cat:"Géographie — Le Gange"},
+  {q:"Comment appelle-t-on les escaliers de pierre descendant vers le Gange à Varanasi ?",a:"Les ghâts",cat:"Géographie — Le Gange"},
+  {q:"Quelle est la 2e plus grande ville du monde, dans la plaine gangétique ?",a:"Delhi (30 millions d'habitants)",cat:"Géographie — Le Gange"},
+  // AUTEURS
+  {q:"Qui est l'auteur de l'Atlas mondial de l'eau (Autrement, 2022) ?",a:"David Blanchon",cat:"Auteurs & chercheurs"},
+  {q:"Qui a modélisé le cycle hydrologique de la planète en 1931 ?",a:"R.E. Horton",cat:"Auteurs & chercheurs"},
+  {q:"Qui a qualifié les États-Unis d'archétype de 'société hydraulique' ?",a:"D. Worster",cat:"Auteurs & chercheurs"},
+  {q:"Qui est F. Durand-Dastes ?",a:"Spécialiste des mondes indiens, il théorise que le but des sociétés est de corriger la répartition de l'eau",cat:"Auteurs & chercheurs"},
+  {q:"Qui a distingué les 3 génies de l'eau urbaine ?",a:"Bernard Barraqué",cat:"Auteurs & chercheurs"},
+  {q:"Qui a théorisé le concept de shan-shui (paysage et eau) ?",a:"A. Berque",cat:"Auteurs & chercheurs"},
+  // STRESS HYDRIQUE MONDIAL
+  {q:"Selon le World Resources Institute, quelle part de la pop. mondiale est exposée à un stress hydrique très élevé ?",a:"1/4 de la population mondiale",cat:"Chiffres mondiaux"},
+  {q:"Combien d'humains n'ont pas accès à l'eau potable ?",a:"700 millions (703M en 2022)",cat:"Chiffres mondiaux"},
+  {q:"Combien de morts par an sont causés par les maladies liées à l'eau ?",a:"1,8 million de morts par an au minimum",cat:"Chiffres mondiaux"},
+  {q:"Quel pays a une disponibilité en eau 3x supérieure à la France mais dont la moitié de la pop. n'a pas accès à l'eau ?",a:"Mozambique",cat:"Pays & exemples"},
+  {q:"Quels pays ont une disponibilité en eau très faible mais aucun problème de mobilisation ?",a:"Israël et Singapour",cat:"Pays & exemples"},
+  // USAGES MONDIAUX
+  {q:"Quelle part de l'eau mondiale est utilisée pour l'agriculture ?",a:"69 %",cat:"Usages de l'eau"},
+  {q:"Quelle part de l'eau mondiale est utilisée pour l'industrie ?",a:"19 %",cat:"Usages de l'eau"},
+  {q:"Quelle part de l'eau mondiale est utilisée pour l'usage domestique ?",a:"12 %",cat:"Usages de l'eau"},
+  {q:"Par combien l'usage de l'eau a-t-il été multiplié depuis 1900 ?",a:"Multiplié par 8",cat:"Usages de l'eau"},
+  {q:"Quelle part de la consommation effective d'eau douce revient à l'agriculture ?",a:"62 %",cat:"Usages de l'eau"},
+  {q:"En Asie et en Afrique, quelle est la part de l'agriculture dans les prélèvements ?",a:"Jusqu'à 80 %",cat:"Usages de l'eau"},
+  {q:"Dans les pays riches, quelle est la part de la consommation domestique ?",a:"Autour de 20 %",cat:"Usages de l'eau"},
+  // AGRICULTURE IRRIGUÉE
+  {q:"Quelle proportion des terres cultivées est irriguée ?",a:"20 %",cat:"Agriculture"},
+  {q:"Quelle proportion des terres cultivées est pluviale ?",a:"80 %",cat:"Agriculture"},
+  {q:"L'agriculture irriguée (20% des terres) représente quelle part de la production agricole mondiale ?",a:"40 % de la production mondiale",cat:"Agriculture"},
+  {q:"Depuis quand pratique-t-on l'agriculture irriguée ?",a:"Depuis près de 8 000 ans",cat:"Agriculture"},
+  {q:"Quelle révolution a massivement développé l'irrigation à partir des années 50-70 ?",a:"La révolution verte (mécanisation, engrais, pesticides)",cat:"Agriculture"},
+  {q:"En France, quelle proportion de la SAU est irriguée ?",a:"6 %",cat:"Agriculture — France"},
+  {q:"En France, quelle part des prélèvements d'eau représente l'eau potable ?",a:"17 %",cat:"Agriculture — France"},
+  {q:"Quelle part des terres irriguées dans le monde est sujette à la salinisation ?",a:"20 %",cat:"Agriculture"},
+  {q:"La salinisation représente combien d'hectares dans le monde ?",a:"10 millions d'hectares = 1/3 de la SAU française",cat:"Agriculture"},
+  // OMS
+  {q:"Selon l'OMS, combien de litres par jour pour vivre dignement ?",a:"25 L/jour/personne",cat:"Chiffres mondiaux"},
+  {q:"Selon l'OMS, combien de litres par jour pour un confort acceptable ?",a:"100 L/jour/personne",cat:"Chiffres mondiaux"},
+  {q:"Quelle est la consommation moyenne dans les pays riches ?",a:"300 L/jour/personne",cat:"Chiffres mondiaux"},
+  // LE COLORADO
+  {q:"Combien de personnes dépendent du Colorado pour leur approvisionnement en eau ?",a:"40 millions de personnes",cat:"Colorado & USA"},
+  {q:"Quelle proportion des eaux du Colorado est utilisée pour l'agriculture ?",a:"70 %",cat:"Colorado & USA"},
+  {q:"Quel est le nom de la loi de 1902 lançant la conquête hydraulique de l'Ouest américain ?",a:"Le Reclamation Act (1902)",cat:"Colorado & USA"},
+  {q:"Quelle agence fédérale américaine gère l'hydraulique à partir de 1902 ?",a:"Le Bureau of Reclamation",cat:"Colorado & USA"},
+  {q:"En quelle année l'aqueduc de Los Angeles (400 km) est-il achevé ?",a:"1939",cat:"Colorado & USA"},
+  {q:"En quelle année le All American Canal est-il construit ?",a:"1962",cat:"Colorado & USA"},
+  {q:"Quand le Central Arizona Project (CAP) est-il lancé, puis achevé ?",a:"Lancé en 1968, achevé en 1993",cat:"Colorado & USA"},
+  {q:"Quelle est la longueur du Central Arizona Project ?",a:"Plus de 500 km",cat:"Colorado & USA"},
+  {q:"Quel est le coût du Central Arizona Project ?",a:"4 milliards de dollars",cat:"Colorado & USA"},
+  {q:"Quel est le nom du premier accord de partage des eaux du Colorado (1922) ?",a:"Le Colorado River Compact",cat:"Colorado & USA"},
+  {q:"Quel est le problème fondamental du Colorado River Compact (1922) ?",a:"Il est basé sur une surestimation du débit du Colorado → pénurie structurelle",cat:"Colorado & USA"},
+  {q:"Que signifie 'Use it or Lose it' dans le droit de l'eau américain ?",a:"Si tu ne consommes pas ton quota alloué, tu le perds au cycle de révision suivant",cat:"Colorado & USA"},
+  {q:"Quels sont les deux plus grands barrages sur le Colorado ?",a:"Barrage Hoover (lac Mead) et barrage de Glen Canyon (lac Powell)",cat:"Colorado & USA"},
+  // ÉGYPTE
+  {q:"Quand le premier barrage d'Assouan est-il construit ?",a:"1902",cat:"Égypte & Nil"},
+  {q:"Quand le haut barrage d'Assouan est-il construit ?",a:"1971",cat:"Égypte & Nil"},
+  {q:"Avec quel pays l'Égypte a-t-elle construit le haut barrage d'Assouan ?",a:"L'Union soviétique",cat:"Égypte & Nil"},
+  {q:"Le haut barrage d'Assouan est combien de fois plus grand que celui de 1902 ?",a:"80 fois plus important",cat:"Égypte & Nil"},
+  {q:"Quelle phrase d'Hérodote résume le rapport de l'Égypte au Nil ?",a:"\"L'Égypte est un don du Nil\"",cat:"Égypte & Nil"},
+  // URBANISATION
+  {q:"Quel est le taux d'urbanisation mondial actuel ?",a:"55 % d'urbains",cat:"Chiffres mondiaux"},
+  {q:"Quel taux d'urbanisation est estimé pour 2050 ?",a:"70 %",cat:"Chiffres mondiaux"},
+  // PRÉCIPITATIONS
+  {q:"Quel est le seuil des régions arides (précipitations) ?",a:"Moins de 200 mm/an",cat:"Précipitations & régimes"},
+  {q:"Quel est le seuil de précipitations au Sahara ?",a:"Moins de 100 mm/an",cat:"Précipitations & régimes"},
+  {q:"Quel est le rapport de variation de débit du régime équatorial ?",a:"1 à 2",cat:"Précipitations & régimes"},
+  {q:"Quel est le rapport de variation de débit du régime océanique ?",a:"1 à 10",cat:"Précipitations & régimes"},
+  {q:"Quel est le rapport de variation de débit du régime tropical ?",a:"1 à 100",cat:"Précipitations & régimes"},
+  // CHARGE SÉDIMENTAIRE
+  {q:"Quelle est la charge sédimentaire au sud de l'Australie ?",a:"2 tonnes/km²/an",cat:"Bassins versants"},
+  {q:"Quelle est la charge sédimentaire à Taïwan (max mondial) ?",a:"30 000 tonnes/km²/an",cat:"Bassins versants"},
+  // ACCÈS EAU POTABLE
+  {q:"Combien de personnes n'avaient pas accès à l'eau potable en 2022 ?",a:"703 millions de personnes (9% de la pop. mondiale)",cat:"Chiffres mondiaux"},
+  {q:"Quelle région concentre le plus grand nombre de personnes sans accès à l'eau potable ?",a:"Afrique subsaharienne : 408 millions (35% de la population)",cat:"Chiffres mondiaux"},
+  // ESPAGNE & CHINE
+  {q:"Quel projet espagnol de transfert d'eau a été abandonné en 2004 ?",a:"Le projet de transfert des eaux de l'Èbre",cat:"Pays & exemples"},
+  {q:"Combien y a-t-il de 'routes' dans le grand transfert d'eau chinois ?",a:"3 routes (Est, Centre, Ouest)",cat:"Pays & exemples"},
+  {q:"Quelle est la date de fin prévue du grand transfert d'eau chinois ?",a:"2050",cat:"Pays & exemples"},
+  // MÉGA-BASSINES
+  {q:"Quelle est la dernière grande sécheresse en France évoquée dans le cours ?",a:"2022",cat:"Méga-bassines — France"},
+  {q:"Quel est l'autre nom donné aux méga-bassines ?",a:"\"Réserves de substitution\"",cat:"Méga-bassines — France"},
+  {q:"Combien de retenues d'eau existe-t-il en France (environ) ?",a:"Plus de 600 000",cat:"Méga-bassines — France"},
+  {q:"Quel est le site des méga-bassines contestées dans les Deux-Sèvres ?",a:"Saint-Soline / Mauzé-sur-le-Mignon",cat:"Méga-bassines — France"},
+  // CONCEPTS CLÉS
+  {q:"Qu'est-ce que le cycle hydrosocial ?",a:"Processus socio-naturel par lequel l'eau et la société interagissent dans l'espace et le temps",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce qu'un territoire hydrosocial ?",a:"Matérialisation dans l'espace d'un arrangement entre éléments socio-naturels",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que l'IPE (Indice de pauvreté en eau) ?",a:"Indice combinant 3 critères : disponibilité des ressources + usage effectif + capacité d'adaptation",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce qu'une 'maladaptation' ?",a:"Une adaptation aux changements globaux qui finit par les aggraver (ex: méga-bassines, forages en Inde)",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que la 'dépendance au sentier' ?",a:"Plus on s'engage dans un choix d'infrastructure, plus il est difficile de revenir en arrière",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que le nexus eau-énergie-alimentation ?",a:"Les relations systématiques entre ces 3 sécurités : chacune a besoin des deux autres",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que la Déclaration de Dublin (1992) ?",a:"Déclaration qui propose de considérer l'eau comme un bien économique pour mieux la gérer",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que la Political Ecology ?",a:"Courant de pensée qui intègre les rapports de pouvoir dans les relations sociétés/environnement",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce que la gestion par l'offre ?",a:"Répondre à la baisse des ressources disponibles en construisant davantage d'infrastructures",cat:"Seuils & concepts"},
+  {q:"Qu'est-ce qu'un hydrosystème continental ?",a:"Écosystème dont le fonctionnement dépend directement ou indirectement d'un cours d'eau actif",cat:"Seuils & concepts"},
+];
+
+let mode = 'flash';
+let currentCat = 'Toutes';
+let deck = [];
+let index = 0;
+let known = [];
+let unknown = [];
+let flipped = false;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function buildDeck(cat) {
+  const filtered = cat === 'Toutes' ? ALL_CARDS : ALL_CARDS.filter(c => c.cat === cat);
+  return shuffle(filtered);
+}
+
+function getAllCats() {
+  const cats = ['Toutes', ...new Set(ALL_CARDS.map(c => c.cat))];
+  return cats;
+}
+
+function initCats() {
+  const el = document.getElementById('cats');
+  getAllCats().forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat === currentCat ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => { currentCat = cat; init(); };
+    el.appendChild(btn);
+  });
+}
+
+function init() {
+  deck = buildDeck(currentCat);
+  index = 0; known = []; unknown = []; flipped = false;
+  // Update cat buttons
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.className = 'cat-btn' + (b.textContent === currentCat ? ' active' : '');
+  });
+  document.getElementById('deck-info').textContent = deck.length + ' cartes · ' + currentCat;
+  updateProgress();
+  showCard();
+  showView();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-flash').className = 'mode-btn' + (m === 'flash' ? ' active' : '');
+  document.getElementById('btn-test').className = 'mode-btn' + (m === 'test' ? ' active' : '');
+  init();
+}
+
+function updateProgress() {
+  const pct = deck.length > 0 ? ((known.length + unknown.length) / deck.length) * 100 : 0;
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+function showView() {
+  document.getElementById('view-flash').className = mode === 'flash' ? '' : 'hidden';
+  document.getElementById('view-test').className = mode === 'test' ? 'test-wrap' : 'hidden';
+  document.getElementById('view-results').className = 'results hidden';
+}
+
+function showCard() {
+  if (index >= deck.length) { showResults(); return; }
+  const card = deck[index];
+  const total = deck.length;
+  const counterHTML = `${index+1} / ${total} &nbsp;·&nbsp; <span class="ok">✓ ${known.length}</span> &nbsp;·&nbsp; <span class="err">✗ ${unknown.length}</span>`;
+
+  if (mode === 'flash') {
+    document.getElementById('counter-flash').innerHTML = counterHTML;
+    document.getElementById('f-cat').textContent = card.cat;
+    document.getElementById('f-q').textContent = card.q;
+    document.getElementById('f-a').textContent = card.a;
+    document.getElementById('card-wrap').className = 'card-wrap';
+    document.getElementById('flash-btns').className = 'action-btns hidden';
+    flipped = false;
+  } else {
+    document.getElementById('counter-test').innerHTML = counterHTML;
+    document.getElementById('t-cat').textContent = card.cat;
+    document.getElementById('t-q').textContent = card.q;
+    document.getElementById('t-input').value = '';
+    document.getElementById('t-input').className = 'answer-input';
+    document.getElementById('t-input').disabled = false;
+    document.getElementById('t-check').className = 'check-btn';
+    document.getElementById('t-check').disabled = true;
+    document.getElementById('t-result').className = 'hidden';
+    setTimeout(() => document.getElementById('t-input').focus(), 50);
+  }
+}
+
+function flipCard() {
+  if (mode !== 'flash') return;
+  flipped = !flipped;
+  document.getElementById('card-wrap').className = 'card-wrap' + (flipped ? ' flipped' : '');
+  document.getElementById('flash-btns').className = 'action-btns' + (flipped ? '' : ' hidden');
+}
+
+function nextCard(isKnown) {
+  if (isKnown) known.push(deck[index]);
+  else unknown.push(deck[index]);
+  index++;
+  updateProgress();
+  if (index >= deck.length) { showResults(); return; }
+  showCard();
+}
+
+function onInput() {
+  const val = document.getElementById('t-input').value.trim();
+  document.getElementById('t-check').disabled = val.length === 0;
+}
+
+function onKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!document.getElementById('t-check').disabled) checkAnswer();
+  }
+}
+
+function checkAnswer() {
+  const card = deck[index];
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+  const answer = norm(card.a);
+  const input = norm(document.getElementById('t-input').value);
+  const isCorrect = answer.includes(input) || (input.length >= 3 && input.includes(answer.slice(0, Math.min(6, answer.length))));
+
+  document.getElementById('t-input').className = 'answer-input ' + (isCorrect ? 'correct' : 'wrong');
+  document.getElementById('t-input').disabled = true;
+  document.getElementById('t-check').className = 'check-btn hidden';
+
+  const rb = document.getElementById('t-result-box');
+  const rl = document.getElementById('t-result-label');
+  rb.className = 'result-box ' + (isCorrect ? 'ok' : 'ko');
+  rl.className = 'result-label ' + (isCorrect ? 'ok' : 'ko');
+  rl.textContent = isCorrect ? '✓ Correct !' : '✗ Pas tout à fait';
+  document.getElementById('t-result-answer').textContent = card.a;
+  document.getElementById('t-result').className = '';
+}
+
+function showResults() {
+  document.getElementById('view-flash').className = 'hidden';
+  document.getElementById('view-test').className = 'hidden';
+  const rv = document.getElementById('view-results');
+  rv.className = 'results';
+  document.getElementById('res-known').textContent = known.length;
+  document.getElementById('res-unknown').textContent = unknown.length;
+  document.getElementById('res-sub').textContent = 'Session complète · ' + deck.length + ' cartes';
+  const errBtn = document.getElementById('btn-errors');
+  if (unknown.length > 0) {
+    errBtn.style.display = 'block';
+    errBtn.textContent = 'Revoir les erreurs (' + unknown.length + ')';
+  } else {
+    errBtn.style.display = 'none';
+  }
+}
+
+function restart(errorsOnly) {
+  if (errorsOnly) {
+    deck = shuffle(unknown);
+  } else {
+    deck = buildDeck(currentCat);
+  }
+  index = 0; known = []; unknown = []; flipped = false;
+  updateProgress();
+  showCard();
+  showView();
+}
+
+// INIT
+initCats();
+init();
+</script>
+</body>
+</html>
